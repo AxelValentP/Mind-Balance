@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MindBalance - Your Results</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&display=swap" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+      }
+
+      .animated-gradient {
+        background: linear-gradient(135deg, #1e3a8a, #3b0764, #0f766e);
+        background-size: 400% 400%;
+        animation: gradient-animation 15s ease infinite;
+      }
+
+      @keyframes gradient-animation {
+        0% {
+          background-position: 0% 50%;
+        }
+        50% {
+          background-position: 100% 50%;
+        }
+        100% {
+          background-position: 0% 50%;
+        }
+      }
+
+      .glass-card {
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+      }
+
+      /* Book Flip Styles */
+      .book-container {
+        perspective: 2500px;
+      }
+      .book {
+        position: relative;
+        width: 100%;
+        transition: transform 1s;
+        transform-style: preserve-3d;
+      }
+      .page {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        -webkit-backface-visibility: hidden;
+        backface-visibility: hidden;
+        transform-origin: left center;
+        transition: transform 1s cubic-bezier(0.65, 0, 0.35, 1);
+        border-radius: 1rem;
+      }
+      .cover {
+        z-index: 10;
+      }
+      .book.is-open .cover {
+        transform: rotateY(-180deg);
+      }
+      .inner-pages {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        z-index: 5;
+        display: none;
+        /* MODIFICATION: Removed incorrect transform that was making the element invisible */
+      }
+      .book.is-open .inner-pages {
+        display: block;
+      }
+
+      .gauge__circle,
+      .pie-chart__circle {
+        transition: stroke-dashoffset 1.5s cubic-bezier(0.65, 0, 0.35, 1);
+      }
+      .gauge__circle {
+        transform: rotate(135deg);
+        transform-origin: 50% 50%;
+      }
+      .pie-chart__circle {
+        transform: rotate(-90deg);
+        transform-origin: 50% 50%;
+      }
+      .aura-glow {
+        border-radius: 50%;
+        animation: aura-pulse 4s infinite;
+      }
+
+      @keyframes aura-pulse {
+        0% {
+          box-shadow: 0 0 20px 5px var(--aura-color-1), 0 0 40px 15px var(--aura-color-2);
+        }
+        50% {
+          box-shadow: 0 0 30px 10px var(--aura-color-1), 0 0 50px 20px var(--aura-color-2);
+        }
+        100% {
+          box-shadow: 0 0 20px 5px var(--aura-color-1), 0 0 40px 15px var(--aura-color-2);
+        }
+      }
+    </style>
+  </head>
+
+  <body class="animated-gradient text-white">
+    <div class="min-h-screen w-full flex flex-col items-center justify-center p-4 lg:p-8">
+      <div class="w-full max-w-lg mx-auto">
+        <div id="book-container" class="book-container">
+          <div id="book" class="book" style="height: 640px">
+            <!-- Page 1: Cover -->
+            <div class="page cover glass-card p-6 text-center flex flex-col justify-center" style="height: 640px">
+              <div class="space-y-4">
+                <div>
+                  <h1 class="text-2xl font-bold text-slate-200">Laporan Analisis Anda</h1>
+                  <p id="hasil-kategori" class="text-4xl font-bold my-2 text-white">Memuat...</p>
+                </div>
+                <div class="relative w-full max-w-xs h-28 mx-auto">
+                  <svg class="w-full h-full" viewBox="0 0 160 85">
+                    <path d="M 20 80 A 60 60 0 0 1 140 80" stroke="rgba(255,255,255,0.2)" stroke-width="12" stroke-linecap="round" fill="none" />
+                    <path id="gauge-arc" d="M 20 80 A 60 60 0 0 1 140 80" stroke="url(#gauge-gradient)" stroke-width="12" stroke-linecap="round" fill="none" style="stroke-dasharray: 188.5; stroke-dashoffset: 188.5" />
+                    <defs>
+                      <linearGradient id="gauge-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#34d399" />
+                        <stop offset="50%" stop-color="#fbbf24" />
+                        <stop offset="100%" stop-color="#f87171" />
+                      </linearGradient>
+                    </defs>
+                    <text id="gauge-text" x="80" y="75" text-anchor="middle" font-size="16" font-weight="bold" fill="white">0.0%</text>
+                  </svg>
+                </div>
+                <div class="my-2 w-full h-px bg-white/20"></div>
+                <div class="text-left text-sm">
+                  <h2 class="font-bold mb-2 text-center text-lg">Keyakinan Model</h2>
+                  <div class="flex items-center justify-center space-x-6">
+                    <div class="relative w-24 h-24">
+                      <svg id="pie-chart" class="w-full h-full" viewBox="0 0 100 100"></svg>
+                    </div>
+                    <div id="probabilitas-legend" class="space-y-2 text-left text-sm"></div>
+                  </div>
+                </div>
+              </div>
+              <button id="open-book-btn" class="mt-8 mx-auto py-2 px-6 bg-white text-slate-900 rounded-full font-bold hover:bg-slate-200 transition-colors">Buka Laporan Detail</button>
+            </div>
+
+            <!-- Pages 2 & 3: Inner Content -->
+            <div class="inner-pages">
+              <div class="grid grid-cols-1 w-full gap-4 p-1">
+                <div class="glass-card rounded-2xl p-8 flex flex-col justify-center items-center text-center relative">
+                  <button id="close-book-btn" class="absolute top-3 right-3 h-9 w-9 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center transition-colors" aria-label="Kembali ke Sampul">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                  </button>
+
+                  <h2 class="text-2xl font-bold mb-4">Your Aura</h2>
+                  <div class="flex items-center justify-center flex-col">
+                    <div id="aura-visual" class="aura-glow w-28 h-28 flex-shrink-0 flex items-center justify-center mb-4">
+                      <span id="aura-icon" class="text-5xl"></span>
+                    </div>
+                    <div class="">
+                      <h3 id="aura-title" class="text-xl font-bold"></h3>
+                      <p id="aura-description" class="text-sm text-slate-200 mt-1"></p>
+                    </div>
+                  </div>
+                </div>
+                <div class="glass-card rounded-2xl p-8 space-y-6 flex flex-col">
+                  <div id="breakdown-container" class="space-y-3 flex-grow">
+                    <h3 class="font-bold mb-2 text-center text-xl">Area Fokus Utama</h3>
+                  </div>
+                  <div class="glass-card rounded-2xl p-4 text-center">
+                    <p id="quote-text" class="text-sm italic text-slate-200"></p>
+                    <cite id="quote-author" class="text-xs font-semibold text-slate-100 block mt-2"></cite>
+                  </div>
+                  <a href="/" class="block w-max mx-auto mt-8 py-3 px-8 bg-white/20 rounded-xl font-semibold hover:bg-white/30 transition-all"> Selesai & Kembali ke Awal </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      document.addEventListener("DOMContentLoaded", () => {
+        const resultDataString = localStorage.getItem("predictionResult");
+        // --- CONTOH DATA HARDCODED ---
+        // --- CONTOH 1: Data untuk hasil "Tinggi" ---
+        //const hardcodedResultData = { "kategori_prediksi": "Tinggi", "keyakinan_probabilitas": { "Tinggi": "82.5%", "Sedang": "16.0%", "Rendah": "1.5%" }, "skor_prediksi": 9, "skor_mentah": "8.75" };
+
+        // --- CONTOH 2: Data untuk hasil "Sedang" ---
+        //const hardcodedResultData = { "kategori_prediksi": "Sedang", "keyakinan_probabilitas": { "Tinggi": "25.5%", "Sedang": "60.1%", "Rendah": "14.4%" }, "skor_prediksi": 5, "skor_mentah": "5.12" };
+
+        // --- CONTOH 3: Data untuk hasil "Rendah" ---
+        //const hardcodedResultData = { "kategori_prediksi": "Rendah", "keyakinan_probabilitas": { "Tinggi": "1.2%", "Sedang": "15.3%", "Rendah": "83.5%" }, "skor_prediksi": 2, "skor_mentah": "2.05" };
+
+        // Baris ini mengubah objek di atas menjadi format string, sama seperti yang dilakukan localStorage.
+        //const resultDataString = JSON.stringify(hardcodedResultData);
+
+        if (!resultDataString) {
+          return;
+        }
+
+        const resultData = JSON.parse(resultDataString);
+
+        // --- Elemen DOM ---
+        const book = document.getElementById("book");
+        const openBookBtn = document.getElementById("open-book-btn");
+        const closeBookBtn = document.getElementById("close-book-btn");
+
+        // Page 1
+        const kategoriEl = document.getElementById("hasil-kategori");
+        const gaugeArc = document.getElementById("gauge-arc");
+        const gaugeText = document.getElementById("gauge-text");
+        const pieChartEl = document.getElementById("pie-chart");
+        const legendEl = document.getElementById("probabilitas-legend");
+        // Page 2
+        const auraVisual = document.getElementById("aura-visual");
+        const auraIcon = document.getElementById("aura-icon");
+        const auraTitle = document.getElementById("aura-title");
+        const auraDescription = document.getElementById("aura-description");
+        // Page 3
+        const breakdownContainer = document.getElementById("breakdown-container");
+        const quoteTextEl = document.getElementById("quote-text");
+        const quoteAuthorEl = document.getElementById("quote-author");
+
+        // --- Book Flip Logic ---
+        openBookBtn.addEventListener("click", () => {
+          book.classList.add("is-open");
+          confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+        });
+
+        closeBookBtn.addEventListener("click", () => {
+          book.classList.remove("is-open");
+        });
+
+        // --- Tampilkan Hasil Utama ---
+        const kategori = resultData.kategori_prediksi;
+        kategoriEl.textContent = kategori;
+
+        let aura, breakdown, quotes;
+        if (kategori === "Tinggi") {
+          kategoriEl.classList.add("text-red-400");
+          aura = { title: "Aura of Intensity", description: "A turbulent energy, suggesting a need for grounding and release.", color1: "rgba(248, 113, 113, 0.6)", color2: "rgba(239, 68, 68, 0.4)", icon: "⚡" };
+          breakdown = [
+            { factor: "Grounding", tip: "Gunakan metode 5-4-3-2-1 untuk kembali fokus pada lingkungan sekitar.", icon: "✋" },
+            { factor: "Connection", tip: "Hubungi teman atau keluarga yang Anda percaya.", icon: "💬" },
+          ];
+          quotes = [
+            { text: "Anxiety's like a rocking chair. It gives you something to do, but it doesn't get you very far.", author: "Jodi Picoult" },
+            { text: "It's not the load that breaks you down, it's the way you carry it.", author: "Lou Holtz" },
+          ];
+        } else if (kategori === "Sedang") {
+          kategoriEl.classList.add("text-yellow-300");
+          aura = { title: "Aura of Awareness", description: "A dynamic energy, showing a mix of contemplation and external pressures.", color1: "rgba(251, 191, 36, 0.5)", color2: "rgba(245, 158, 11, 0.3)", icon: "🧠" };
+          breakdown = [
+            { factor: "Focus", tip: "Lakukan sesi mindfulness singkat untuk menajamkan fokus.", icon: "🎯" },
+            { factor: "Rest", tip: "Pastikan Anda mendapatkan istirahat yang cukup dan berkualitas.", icon: "🌙" },
+          ];
+          quotes = [
+            { text: "You don't have to control your thoughts. You just have to stop letting them control you.", author: "Dan Millman" },
+            { text: "Breathe. Let go. And remind yourself that this very moment is the only one you have for sure.", author: "Oprah Winfrey" },
+          ];
+        } else {
+          kategoriEl.classList.add("text-green-400");
+          aura = { title: "Aura of Serenity", description: "A calm and steady energy, indicating peace and stability.", color1: "rgba(52, 211, 153, 0.4)", color2: "rgba(16, 185, 129, 0.2)", icon: "🧘" };
+          breakdown = [
+            { factor: "Clarity", tip: "Manfaatkan pikiran jernih Anda untuk tugas-tugas kreatif.", icon: "💎" },
+            { factor: "Energy", tip: "Tingkat energi Anda stabil. Pertahankan rutinitas sehat.", icon: "⚡" },
+          ];
+          quotes = [
+            { text: "The greatest weapon against stress is our ability to choose one thought over another.", author: "William James" },
+            { text: "Calmness is the cradle of power.", author: "Josiah Gilbert Holland" },
+          ];
+        }
+
+        // --- Visualisasi Gauge ---
+        const skorMentah = parseFloat(resultData.skor_mentah);
+        const skorPersen = (skorMentah / 10) * 100;
+        const totalArcLength = 188.5;
+        let startTimestamp = null;
+        const duration = 1500;
+
+        function step(timestamp) {
+          if (!startTimestamp) startTimestamp = timestamp;
+          const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+          const currentValue = progress * skorPersen;
+          gaugeText.textContent = `${currentValue.toFixed(1)}%`;
+          gaugeArc.style.strokeDashoffset = totalArcLength - (currentValue / 100) * totalArcLength;
+          if (progress < 1) {
+            window.requestAnimationFrame(step);
+          } else {
+            gaugeText.textContent = `${skorPersen.toFixed(1)}%`;
+          }
+        }
+        setTimeout(() => window.requestAnimationFrame(step), 300);
+
+        // --- Visualisasi Pie Chart ---
+        const probs = resultData.keyakinan_probabilitas;
+        const colors = { Rendah: "#34d399", Sedang: "#fbbf24", Tinggi: "#f87171" };
+        const order = ["Rendah", "Sedang", "Tinggi"];
+        let cumulativePercent = 0;
+
+        pieChartEl.innerHTML = ""; // Clear pie chart before populating
+        legendEl.innerHTML = ""; // Clear legend before populating
+        order.forEach((key) => {
+          const value = parseFloat(probs[key]);
+          if (value > 0) {
+            const radius = 45;
+            const circumference = 2 * Math.PI * radius;
+            const arcLength = (value / 100) * circumference;
+            const rotation = cumulativePercent * 3.6;
+
+            const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            circle.setAttribute("class", "pie-chart__circle");
+            circle.setAttribute("cx", "50");
+            circle.setAttribute("cy", "50");
+            circle.setAttribute("r", radius);
+            circle.setAttribute("fill", "transparent");
+            circle.setAttribute("stroke", colors[key]);
+            circle.setAttribute("stroke-width", "10");
+            circle.setAttribute("stroke-dasharray", circumference);
+            circle.style.strokeDashoffset = circumference;
+            circle.style.transform = `rotate(${rotation - 90}deg)`;
+            pieChartEl.appendChild(circle);
+
+            setTimeout(() => {
+              circle.style.strokeDashoffset = circumference - arcLength;
+            }, 500);
+
+            cumulativePercent += value;
+          }
+          legendEl.innerHTML += `<div class="flex items-center"><span class="w-3 h-3 rounded-full mr-2" style="background-color: ${colors[key]}"></span><span>${key}: <span class="font-semibold">${probs[key]}</span></span></div>`;
+        });
+
+        // --- Populate Back Card ---
+        auraVisual.style.setProperty("--aura-color-1", aura.color1);
+        auraVisual.style.setProperty("--aura-color-2", aura.color2);
+        auraIcon.textContent = aura.icon;
+        auraTitle.textContent = aura.title;
+        auraDescription.textContent = aura.description;
+
+        const breakdownHeader = '<h3 class="font-bold mb-2 text-center text-xl">Area Fokus Utama</h3>';
+        breakdownContainer.innerHTML =
+          breakdownHeader +
+          breakdown
+            .map(
+              (item) =>
+                `<div class="flex items-start space-x-4 p-3 bg-black/10 rounded-lg"><span class="text-2xl pt-1">${item.icon}</span><div><h4 class="font-bold">${item.factor}</h4><p class="text-sm text-slate-300">${item.tip}</p></div></div>`
+            )
+            .join("");
+
+        const randomQuote = quotes[Math.floor(Math.random() * quotes.length)];
+        quoteTextEl.textContent = `"${randomQuote.text}"`;
+        quoteAuthorEl.textContent = `– ${randomQuote.author}`;
+      });
+    </script>
+  </body>
+</html>

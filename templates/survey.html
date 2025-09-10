@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MindBalance - Interactive Survey</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet" />
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+      }
+
+      .animated-gradient {
+        background: linear-gradient(135deg, #1e3a8a, #3b0764, #0f766e);
+        background-size: 400% 400%;
+        animation: gradient-animation 15s ease infinite;
+      }
+
+      @keyframes gradient-animation {
+        0% {
+          background-position: 0% 50%;
+        }
+
+        50% {
+          background-position: 100% 50%;
+        }
+
+        100% {
+          background-position: 0% 50%;
+        }
+      }
+
+      .glass-card {
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+      }
+
+      @keyframes pop-in {
+        0% {
+          transform: scale(0.9);
+          opacity: 0;
+        }
+
+        100% {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
+
+      @keyframes slide-in-right {
+        0% {
+          transform: translateX(50%);
+          opacity: 0;
+        }
+
+        100% {
+          transform: translateX(0);
+          opacity: 1;
+        }
+      }
+
+      @keyframes slide-out-left {
+        0% {
+          transform: translateX(0);
+          opacity: 1;
+        }
+
+        100% {
+          transform: translateX(-50%);
+          opacity: 0;
+        }
+      }
+
+      @keyframes pulse-ring {
+        0% {
+          transform: scale(0.33);
+        }
+
+        80%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      .pulse-ring {
+        border: 4px solid rgba(255, 255, 255, 0.8);
+        border-radius: 50%;
+        height: 80px;
+        width: 80px;
+        position: absolute;
+        animation: pulse-ring 2s ease-out infinite;
+      }
+
+      .pulse-ring:nth-child(2) {
+        animation-delay: -0.5s;
+      }
+
+      .animate-slide-in {
+        animation: slide-in-right 0.4s ease-out forwards;
+      }
+
+      .animate-slide-out {
+        animation: slide-out-left 0.4s ease-out forwards;
+      }
+
+      input[type="range"] {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        cursor: pointer;
+        background: transparent;
+      }
+
+      input[type="range"]::-webkit-slider-runnable-track {
+        height: 10px;
+        background: rgba(255, 255, 255, 0.2);
+        border-radius: 5px;
+      }
+
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        margin-top: -7px;
+        width: 24px;
+        height: 24px;
+        background: #ffffff;
+        border-radius: 50%;
+      }
+
+      .progress-bar div {
+        transition: width 0.4s ease-out;
+      }
+    </style>
+  </head>
+
+  <body class="animated-gradient text-white">
+    <div id="quiz-container" class="min-h-screen flex flex-col items-center justify-center p-4">
+      <!-- PERBAIKAN: Menambahkan rounded-2xl dan overflow-hidden -->
+      <div id="quiz-card" class="w-full max-w-lg mx-auto glass-card rounded-2xl shadow-2xl overflow-hidden">
+        <div class="progress-bar w-full bg-white/20 h-2.5">
+          <div id="progress-indicator" class="bg-white h-2.5" style="width: 0%"></div>
+        </div>
+        <div id="question-area" class="p-8 md:p-12 text-center relative"></div>
+        <div id="nav-area" class="px-8 pb-8 flex justify-between items-center">
+          <button id="back-btn" class="py-2.5 px-7 bg-white/20 rounded-xl font-semibold hover:bg-white/30 transition-all disabled:opacity-50">Back</button>
+          <button id="next-btn" class="py-2.5 px-7 bg-white text-slate-900 rounded-xl font-bold shadow-lg hover:bg-slate-200 transition-all disabled:opacity-50">Next</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="loading-screen" class="hidden min-h-screen flex-col items-center justify-center p-4 text-center">
+      <div class="relative flex items-center justify-center h-24 w-24">
+        <div class="pulse-ring"></div>
+        <div class="pulse-ring"></div>
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-white z-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </div>
+      <h1 class="text-3xl font-bold mt-8">Analyzing your profile...</h1>
+    </div>
+
+    <script>
+      // --- DATA PERTANYAAN (LENGKAP DAN BENAR) ---
+      const questions = [
+        // PERBAIKAN: Mengubah nilai min dari 18 menjadi 12
+        { key: "Age", title: "Berapa usia Anda?", type: "slider", min: 12, max: 80, unit: "tahun" },
+        { key: "Gender", title: "Apa jenis kelamin Anda?", type: "select-text", options: ["Male", "Female"], other: "Other" },
+        { key: "Occupation", title: "Apa pekerjaan Anda?", type: "dropdown", options: ["Student", "Lawyer", "Artist", "Doctor", "Engineer", "Teacher", "Nurse", "Chef", "Musician", "Scientist", "Athlete", "Freelancer"], other: "Other" },
+        { key: "Sleep Hours", title: "Berapa jam Anda tidur per hari?", type: "slider", min: 0, max: 12, step: 0.5, unit: "jam" },
+        { key: "Physical Activity (hrs/week)", title: "Berapa jam Anda berolahraga per minggu?", type: "slider", min: 0, max: 25, step: 0.5, unit: "jam/minggu" },
+        { key: "Caffeine Intake (mg/day)", title: "Berapa asupan kafein harian Anda?", type: "slider", min: 0, max: 1000, step: 25, unit: "mg/hari" },
+        { key: "Alcohol Consumption (drinks/week)", title: "Berapa banyak minuman beralkohol per minggu?", type: "slider", min: 0, max: 20, unit: "gelas/minggu" },
+        { key: "Smoking", title: "Apakah Anda merokok?", type: "yesno", options: ["Yes", "No"] },
+        { key: "RelationshipSatisfaction", title: "Seberapa puas Anda dengan hubungan Anda?", type: "scale", min: 1, max: 5 },
+        { key: "SocialSupport", title: "Seberapa kuat dukungan sosial Anda?", type: "scale", min: 1, max: 5 },
+        { key: "FinancialStress", title: "Seberapa tinggi tingkat stres finansial Anda?", type: "scale", min: 1, max: 10 },
+        { key: "WorkLifeBalance", title: "Bagaimana keseimbangan kerja dan hidup Anda?", type: "scale", min: 1, max: 5 },
+        { key: "Stress Level (1-10)", title: "Bagaimana tingkat stres Anda secara umum?", type: "scale", min: 1, max: 10 },
+        { key: "SelfEsteem", title: "Bagaimana tingkat kepercayaan diri Anda?", type: "scale", min: 1, max: 10 },
+        { key: "DepressionScore", title: "Bagaimana suasana hati Anda belakangan ini (0-30)?", type: "slider", min: 0, max: 30, unit: "" },
+        { key: "Headache", title: "Apakah Anda sering sakit kepala?", type: "yesno", options: ["Yes", "No"] },
+        { key: "Heart Rate (bpm)", title: "Berapa detak jantung istirahat Anda?", type: "heart-rate-timer", min: 50, max: 120, unit: "bpm" },
+        { key: "Sweating Level (1-5)", title: "Seberapa sering Anda berkeringat berlebih?", type: "scale", min: 1, max: 5 },
+        { key: "Breathing Rate (breaths/min)", title: "Berapa laju pernapasan istirahat Anda?", type: "slider", min: 10, max: 30, unit: "napas/menit" },
+        { key: "Dizziness_Yes", title: "Apakah Anda sering merasa pusing?", type: "yesno", options: ["Yes", "No"] },
+        { key: "Therapy Sessions (per month)", title: "Berapa sesi terapi Anda per bulan?", type: "slider", min: 0, max: 10, unit: "sesi" },
+        { key: "Medication_Yes", title: "Apakah Anda dalam pengobatan kesehatan mental?", type: "yesno", options: ["Yes", "No"] },
+        { key: "Diet Quality (1-10)", title: "Bagaimana kualitas diet Anda?", type: "scale", min: 1, max: 10 },
+        { key: "Family History of Anxiety_Yes", title: "Adakah riwayat kecemasan dalam keluarga?", type: "yesno", options: ["Yes", "No"] },
+        { key: "Recent Major Life Event_Yes", title: "Mengalami peristiwa besar belakangan ini?", type: "yesno", options: ["Yes", "No"] },
+      ];
+
+      let currentQuestionIndex = 0;
+      const userAnswers = {};
+      const quizContainer = document.getElementById("quiz-container");
+      const questionArea = document.getElementById("question-area");
+      const backBtn = document.getElementById("back-btn");
+      const nextBtn = document.getElementById("next-btn");
+      const progressIndicator = document.getElementById("progress-indicator");
+      const loadingScreen = document.getElementById("loading-screen");
+
+      function renderQuestion(index) {
+        const question = questions[index];
+        let inputHtml = "";
+
+        // --- Logika rendering input ---
+        switch (question.type) {
+          case "slider":
+            if (userAnswers[question.key] === undefined) {
+              userAnswers[question.key] = question.min;
+            }
+            const val = userAnswers[question.key];
+            inputHtml = `<div class="mt-8"><span id="slider-value" class="text-4xl font-bold">${val}</span><span class="text-lg text-slate-200 ml-2">${question.unit || ""}</span></div><input type="range" id="slider-input" min="${
+              question.min
+            }" max="${question.max}" value="${val}" step="${question.step || 1}" class="w-full mt-6">`;
+            break;
+
+          case "dropdown":
+            if (userAnswers[question.key] === undefined) {
+              userAnswers[question.key] = question.options[0];
+            }
+            const currentDropdownValue = userAnswers[question.key];
+            let optionsHtml = "";
+            question.options.forEach((opt) => {
+              optionsHtml += `<option value="${opt}" ${currentDropdownValue === opt ? "selected" : ""}>${opt}</option>`;
+            });
+            optionsHtml += `<option value="Other" ${currentDropdownValue === "Other" ? "selected" : ""}>${question.other}</option>`;
+            inputHtml = `
+                        <div class="mt-6">
+                            <select id="dropdown-input" class="w-full p-4 bg-black/20 rounded-lg border-2 border-white/20 text-white text-lg focus:outline-none focus:ring-2 focus:ring-white/50">
+                                ${optionsHtml}
+                            </select>
+                        </div>
+                    `;
+            break;
+
+          case "yesno":
+          case "select-text":
+            const currentBtnValue = userAnswers[question.key];
+            inputHtml = `<div class="mt-6 grid grid-cols-2 gap-3">`;
+            question.options.forEach((opt) => {
+              const isSelected = currentBtnValue === opt;
+              inputHtml += `<button class="option-btn p-4 border-2 ${isSelected ? "border-white bg-white/20" : "border-white/20"} rounded-xl font-semibold text-lg" data-value="${opt}">${opt}</button>`;
+            });
+            if (question.other) {
+              const isOtherSelected = currentBtnValue === "Other";
+              inputHtml += `<button class="option-btn col-span-2 p-4 border-2 ${isOtherSelected ? "border-white bg-white/20" : "border-white/20"} rounded-xl" data-value="other">${question.other}</button>`;
+            }
+            inputHtml += "</div>";
+            break;
+
+          case "scale":
+            const currentScaleValue = userAnswers[question.key];
+            inputHtml = `<div class="mt-6 grid grid-cols-5 gap-3 w-fit mx-auto">`;
+            for (let i = question.min; i <= question.max; i++) {
+              const isSelected = currentScaleValue === parseFloat(i);
+              inputHtml += `<button class="scale-btn w-12 h-12 text-xl font-bold border-2 ${isSelected ? "border-white bg-white/20" : "border-white/20"} rounded-full" data-value="${i}">${i}</button>`;
+            }
+            inputHtml += `</div>`;
+            break;
+
+          case "heart-rate-timer":
+            if (userAnswers[question.key] === undefined) {
+              userAnswers[question.key] = question.min;
+            }
+            const hrVal = userAnswers[question.key];
+            inputHtml = `
+                        <div id="heart-rate-initial-choice">
+                            <p class="mb-4 text-slate-300">Apakah Anda sudah mengetahui detak jantung istirahat Anda (denyut per menit)?</p>
+                            <div class="grid grid-cols-2 gap-3">
+                                <button id="knows-rate-btn" class="option-btn p-4 border-2 border-white/20 rounded-xl font-semibold text-lg">Ya, saya tahu</button>
+                                <button id="needs-help-btn" class="option-btn p-4 border-2 border-white/20 rounded-xl font-semibold text-lg">Bantu saya hitung</button>
+                            </div>
+                        </div>
+
+                        <div id="heart-rate-instructions" class="hidden text-left p-4 bg-black/20 rounded-lg">
+                            <div class="flex items-center space-x-4">
+                               <svg class="w-16 h-16 text-white flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h.5A2.5 2.5 0 0021.5 5.5V4m-11 4.5a2.5 2.5 0 115 0v3a2.5 2.5 0 11-5 0v-3z"></path></svg>
+                                <div>
+                                   <h4 class="font-bold">Instruksi</h4>
+                                   <p class="text-sm text-slate-300">Letakkan 2 jari (telunjuk dan tengah) di pergelangan tangan Anda untuk merasakan denyut nadi. Kami akan menghitung mundur 60 detik.</p>
+                                </div>
+                            </div>
+                            <button id="start-timer-btn" class="mt-4 w-full p-3 bg-white text-slate-900 rounded-xl font-bold">Mulai Timer</button>
+                        </div>
+                        
+                        <div id="heart-rate-timer-display" class="hidden">
+                             <p class="text-lg">Hitung setiap denyut...</p>
+                             <p id="timer-countdown" class="text-6xl font-bold my-2">60</p>
+                             <div class="w-full bg-white/20 rounded-full h-2.5"><div id="timer-progress" class="bg-white h-2.5 rounded-full" style="width: 100%;"></div></div>
+                        </div>
+
+                        <div id="heart-rate-slider-container" class="hidden">
+                           <div class="mt-8"><span id="slider-value" class="text-4xl font-bold">${hrVal}</span><span class="text-lg text-slate-200 ml-2">${question.unit || ""}</span></div><input type="range" id="slider-input" min="${
+              question.min
+            }" max="${question.max}" value="${hrVal}" step="1" class="w-full mt-6">
+                        </div>
+                    `;
+            break;
+        }
+
+        questionArea.innerHTML = `<div class="question-content animate-slide-in"><p id="question-counter" class="text-sm font-medium text-slate-300 mb-2"></p><h2 class="text-2xl md:text-3xl font-bold mt-4 min-h-[6rem]">${question.title}</h2><div id="input-container">${inputHtml}</div></div>`;
+        document.getElementById("question-counter").textContent = `Pertanyaan ${index + 1} dari ${questions.length}`;
+
+        attachEventListeners();
+        updateNavButtons();
+        if (question.type === "heart-rate-timer") {
+          nextBtn.disabled = true;
+        }
+      }
+
+      function attachEventListeners() {
+        const question = questions[currentQuestionIndex];
+
+        if (question.type === "slider") {
+          const slider = document.getElementById("slider-input");
+          slider.addEventListener("input", () => {
+            document.getElementById("slider-value").textContent = slider.value;
+          });
+          slider.addEventListener("change", () => {
+            userAnswers[question.key] = parseFloat(slider.value);
+            updateNavButtons();
+          });
+        }
+
+        if (question.type === "dropdown") {
+          const dropdown = document.getElementById("dropdown-input");
+          dropdown.addEventListener("change", () => {
+            userAnswers[question.key] = dropdown.value;
+            updateNavButtons();
+          });
+        }
+
+        if (question.type === "yesno" || question.type === "select-text") {
+          const optionButtons = document.querySelectorAll(".option-btn");
+          optionButtons.forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const value = btn.dataset.value;
+              if (value === "other") {
+                userAnswers[question.key] = "Other";
+              } else {
+                userAnswers[question.key] = value;
+              }
+              optionButtons.forEach((b) => {
+                if (b.dataset.value === "other") {
+                  b.classList.toggle("bg-white/20", userAnswers[question.key] === "Other");
+                } else {
+                  b.classList.toggle("bg-white/20", b.dataset.value === userAnswers[question.key]);
+                }
+              });
+              updateNavButtons();
+            });
+          });
+        }
+
+        if (question.type === "scale") {
+          const scaleButtons = document.querySelectorAll(".scale-btn");
+          scaleButtons.forEach((btn) => {
+            btn.addEventListener("click", () => {
+              userAnswers[question.key] = parseFloat(btn.dataset.value);
+              scaleButtons.forEach((b) => {
+                b.classList.toggle("bg-white/20", b === btn);
+              });
+              updateNavButtons();
+            });
+          });
+        }
+
+        if (question.type === "heart-rate-timer") {
+          const initialChoiceDiv = document.getElementById("heart-rate-initial-choice");
+          const instructionsDiv = document.getElementById("heart-rate-instructions");
+          const timerDisplayDiv = document.getElementById("heart-rate-timer-display");
+          const sliderContainerDiv = document.getElementById("heart-rate-slider-container");
+          const knowsBtn = document.getElementById("knows-rate-btn");
+          const needsHelpBtn = document.getElementById("needs-help-btn");
+          const startTimerBtn = document.getElementById("start-timer-btn");
+
+          knowsBtn.addEventListener("click", () => {
+            initialChoiceDiv.classList.add("hidden");
+            sliderContainerDiv.classList.remove("hidden");
+            nextBtn.disabled = false;
+            const slider = document.getElementById("slider-input");
+            slider.addEventListener("input", () => {
+              document.getElementById("slider-value").textContent = slider.value;
+            });
+            slider.addEventListener("change", () => {
+              userAnswers[question.key] = parseFloat(slider.value);
+            });
+          });
+
+          needsHelpBtn.addEventListener("click", () => {
+            initialChoiceDiv.classList.add("hidden");
+            instructionsDiv.classList.remove("hidden");
+          });
+
+          startTimerBtn.addEventListener("click", () => {
+            instructionsDiv.classList.add("hidden");
+            timerDisplayDiv.classList.remove("hidden");
+            let timeLeft = 60;
+            const countdownEl = document.getElementById("timer-countdown");
+            const progressEl = document.getElementById("timer-progress");
+
+            const timerInterval = setInterval(() => {
+              timeLeft--;
+              countdownEl.textContent = timeLeft;
+              progressEl.style.width = `${(timeLeft / 60) * 100}%`;
+              if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                timerDisplayDiv.classList.add("hidden");
+                sliderContainerDiv.classList.remove("hidden");
+                nextBtn.disabled = false;
+                const slider = document.getElementById("slider-input");
+                slider.addEventListener("input", () => {
+                  document.getElementById("slider-value").textContent = slider.value;
+                });
+                slider.addEventListener("change", () => {
+                  userAnswers[question.key] = parseFloat(slider.value);
+                });
+              }
+            }, 1000);
+          });
+        }
+      }
+
+      function navigate(direction) {
+        const slider = document.getElementById("slider-input");
+        if (slider) userAnswers[questions[currentQuestionIndex].key] = parseFloat(slider.value);
+
+        const questionContent = document.querySelector(".question-content");
+        if (questionContent) {
+          questionContent.classList.remove("animate-slide-in");
+          questionContent.classList.add("animate-slide-out");
+        }
+
+        setTimeout(() => {
+          currentQuestionIndex += direction;
+          if (currentQuestionIndex >= questions.length) {
+            finishSurvey();
+          } else {
+            renderQuestion(currentQuestionIndex);
+          }
+        }, 400);
+      }
+
+      function updateNavButtons() {
+        backBtn.disabled = currentQuestionIndex === 0;
+        const question = questions[currentQuestionIndex];
+        const answer = userAnswers[question.key];
+        let isAnswered = answer !== undefined && answer !== null;
+        if (typeof answer === "string") {
+          isAnswered = answer.trim() !== "";
+        }
+        nextBtn.disabled = !isAnswered;
+        nextBtn.textContent = currentQuestionIndex === questions.length - 1 ? "Selesai" : "Lanjut";
+      }
+
+      function updateProgressBar() {
+        const progress = (currentQuestionIndex / questions.length) * 100;
+        progressIndicator.style.width = `${progress}%`;
+      }
+
+      function finishSurvey() {
+        quizContainer.classList.add("hidden");
+        loadingScreen.classList.remove("hidden");
+        loadingScreen.classList.add("flex");
+
+        const dataToSend = { ...userAnswers };
+
+        const booleanKeys = ["Dizziness_Yes", "Medication_Yes", "Family History of Anxiety_Yes", "Recent Major Life Event_Yes"];
+        booleanKeys.forEach((key) => {
+          if (dataToSend[key] === "Yes") dataToSend[key] = true;
+          else if (dataToSend[key] === "No") dataToSend[key] = false;
+        });
+
+        fetch("/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(dataToSend),
+        })
+          .then((res) => {
+            if (!res.ok) throw new Error(`HTTP error! Status: ${res.status}`);
+            return res.json();
+          })
+          .then((data) => {
+            localStorage.setItem("predictionResult", JSON.stringify(data));
+            window.location.href = "result";
+          })
+          .catch((err) => {
+            console.error("Error:", err);
+            alert("Terjadi kesalahan saat memproses prediksi Anda. Pastikan server backend berjalan.");
+            quizContainer.classList.remove("hidden");
+            loadingScreen.classList.add("hidden");
+          });
+      }
+
+      nextBtn.addEventListener("click", () => navigate(1));
+      backBtn.addEventListener("click", () => navigate(-1));
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" && !nextBtn.disabled) {
+          e.preventDefault();
+          navigate(1);
+        }
+      });
+      document.addEventListener("DOMContentLoaded", () => renderQuestion(currentQuestionIndex));
+    </script>
+  </body>
+</html>

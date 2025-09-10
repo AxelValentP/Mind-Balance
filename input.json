@@ -1,0 +1,8 @@
+{
+  "Age": 29, "Gender": "Female", "Occupation": "Freelancer", "Sleep Hours": 5, "Physical Activity (hrs/week)": 1,
+  "Caffeine Intake (mg/day)": 300, "Alcohol Consumption (drinks/week)": 6, "Smoking": "Yes", "RelationshipSatisfaction": 1,
+  "SocialSupport": 1, "FinancialStress": 7, "WorkLifeBalance": 2, "Stress Level (1-10)": 8,
+  "SelfEsteem": 2, "DepressionScore": 27, "Headache": "No", "Heart Rate (bpm)": 88, "Sweating Level (1-5)": 5, 
+  "Breathing Rate (breaths/min)": 21, "Dizziness_Yes": false, "Therapy Sessions (per month)": 1, "Medication_Yes": false,
+  "Diet Quality (1-10)": 4, "Family History of Anxiety_Yes": true, "Recent Major Life Event_Yes": true
+}
